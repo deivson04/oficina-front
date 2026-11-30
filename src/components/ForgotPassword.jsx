@@ -1,94 +1,209 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
 export default function ForgotPassword({ onBackToLogin }) {
   const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [apiError, setApiError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const validate = () => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email.trim()) {
+      setError('O e-mail é obrigatório.');
+      return false;
+    }
+
+    if (!emailRegex.test(email)) {
+      setError('Informe um e-mail válido.');
+      return false;
+    }
+
+    setError('');
+    return true;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage('');
-    setError('');
-    setLoading(true);
+    setApiError('');
+    setSuccessMsg('');
 
+    if (!validate()) return;
+
+    setLoading(true);
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/forgot-password', {
+      const response = await fetch(`${API_URL}/forgot-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          Accept: 'application/json',
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: email.trim() }),
       });
 
       const data = await response.json();
 
-      if (response.ok) {
-        setMessage(data.message || 'Enviamos o link de recuperação para o seu e-mail.');
-      } else {
-        setError(data.message || 'Não foi possível enviar o link de recuperação.');
+      if (!response.ok) {
+        setApiError(
+          data.message || 'Não foi possível enviar as instruções de recuperação.'
+        );
+        return;
       }
-    } catch (err) {
-      console.error('Erro ao solicitar recuperação:', err);
-      setError('Erro de conexão com a API.');
+
+      setSuccessMsg(
+        data.message ||
+          'Se o e-mail estiver cadastrado, você receberá as instruções para redefinir sua senha.'
+      );
+      setEmail('');
+    } catch {
+      setApiError('Erro de conexão com o servidor. Verifique se o back-end está ativo.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h2 style={styles.title}>Recuperar Senha</h2>
-        <p style={styles.subtitle}>
-          Informe seu e-mail cadastrado para receber o link de redefinição.
-        </p>
+    <section style={styles.card}>
+      <h1 style={styles.title}>Gestor - Recuperar Senha</h1>
+      <p style={styles.subtitle}>
+        Informe seu e-mail para receber o link de redefinição
+      </p>
 
-        <form onSubmit={handleSubmit} style={styles.form}>
-          <div style={styles.inputGroup}>
-            <label style={styles.label}>E-mail</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              style={styles.input}
-              required
-            />
-          </div>
+      {apiError && <div style={styles.alertError}>{apiError}</div>}
+      {successMsg && <div style={styles.alertSuccess}>{successMsg}</div>}
 
-          {message && <p style={styles.success}>{message}</p>}
-          {error && <p style={styles.error}>{error}</p>}
+      <form onSubmit={handleSubmit} noValidate style={styles.form}>
+        <div style={styles.fieldGroup}>
+          <label htmlFor="forgot-email" style={styles.label}>
+            E-mail
+          </label>
+          <input
+            id="forgot-email"
+            type="email"
+            placeholder="seu@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            style={{
+              ...styles.input,
+              ...(error ? styles.inputError : {}),
+            }}
+          />
+          {error && <span style={styles.errorText}>{error}</span>}
+        </div>
 
-          <button type="submit" style={styles.button} disabled={loading}>
-            {loading ? 'Enviando...' : 'Enviar Link'}
-          </button>
-        </form>
+        <button type="submit" disabled={loading} style={styles.submitBtn}>
+          {loading ? 'Enviando...' : 'Enviar instruções'}
+        </button>
+      </form>
 
-        <p style={styles.switchText}>
-          Lembrou a senha?{' '}
-          <span onClick={onBackToLogin} style={styles.link}>
-            Voltar para o login
-          </span>
-        </p>
-      </div>
-    </div>
+      <p style={styles.footerText}>
+        Lembrou a senha?{' '}
+        <button type="button" onClick={onBackToLogin} style={styles.linkBtn}>
+          Voltar para o login
+        </button>
+      </p>
+    </section>
   );
 }
 
 const styles = {
-  container: { display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', backgroundColor: '#121212' },
-  card: { background: '#1e1e1e', padding: '30px', borderRadius: '12px', width: '100%', maxWidth: '400px', boxShadow: '0 4px 15px rgba(0,0,0,0.5)', color: '#fff' },
-  title: { marginBottom: '10px', textAlign: 'center', color: '#00d2ff' },
-  subtitle: { marginBottom: '20px', textAlign: 'center', fontSize: '14px', color: '#aaa' },
-  form: { display: 'flex', flexDirection: 'column', gap: '15px' },
-  inputGroup: { display: 'flex', flexDirection: 'column', gap: '5px' },
-  label: { fontSize: '14px', color: '#aaa' },
-  input: { padding: '10px', borderRadius: '6px', border: '1px solid #333', background: '#2a2a2a', color: '#fff', fontSize: '16px' },
-  button: { padding: '12px', borderRadius: '6px', border: 'none', background: '#00d2ff', color: '#000', fontWeight: 'bold', fontSize: '16px', cursor: 'pointer', marginTop: '5px' },
-  switchText: { marginTop: '15px', textAlign: 'center', fontSize: '14px', color: '#aaa' },
-  link: { color: '#00d2ff', cursor: 'pointer', textDecoration: 'underline' },
-  success: { fontSize: '13px', color: '#4ade80', textAlign: 'center', margin: 0 },
-  error: { fontSize: '13px', color: '#f87171', textAlign: 'center', margin: 0 },
+  card: {
+    width: '100%',
+    maxWidth: '400px',
+    backgroundColor: '#ffffff',
+    borderRadius: '16px',
+    padding: '32px 28px',
+    boxShadow: '0 10px 28px rgba(0, 0, 0, 0.12)',
+    boxSizing: 'border-box',
+    fontFamily: 'sans-serif',
+  },
+  title: {
+    margin: '0 0 6px 0',
+    fontSize: '24px',
+    color: '#1d2eff',
+    textAlign: 'center',
+  },
+  subtitle: {
+    margin: '0 0 22px 0',
+    fontSize: '14px',
+    color: '#666666',
+    textAlign: 'center',
+  },
+  alertError: {
+    backgroundColor: '#ffe5e5',
+    color: '#b00020',
+    padding: '10px 12px',
+    borderRadius: '8px',
+    fontSize: '13px',
+    marginBottom: '16px',
+  },
+  alertSuccess: {
+    backgroundColor: '#e6f4ea',
+    color: '#137333',
+    padding: '10px 12px',
+    borderRadius: '8px',
+    fontSize: '13px',
+    marginBottom: '16px',
+  },
+  form: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '14px',
+  },
+  fieldGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '5px',
+  },
+  label: {
+    fontSize: '13px',
+    fontWeight: '600',
+    color: '#333333',
+  },
+  input: {
+    width: '100%',
+    height: '42px',
+    padding: '0 12px',
+    borderRadius: '8px',
+    border: '1px solid #cccccc',
+    fontSize: '14px',
+    boxSizing: 'border-box',
+    outline: 'none',
+  },
+  inputError: {
+    borderColor: '#d32f2f',
+  },
+  errorText: {
+    fontSize: '12px',
+    color: '#d32f2f',
+  },
+  submitBtn: {
+    height: '44px',
+    marginTop: '4px',
+    borderRadius: '999px',
+    border: 'none',
+    backgroundColor: '#1d2eff',
+    color: '#ffffff',
+    fontSize: '15px',
+    fontWeight: '600',
+    cursor: 'pointer',
+  },
+  footerText: {
+    margin: '20px 0 0 0',
+    fontSize: '13px',
+    color: '#555555',
+    textAlign: 'center',
+  },
+  linkBtn: {
+    background: 'none',
+    border: 'none',
+    padding: 0,
+    color: '#1d2eff',
+    fontWeight: '600',
+    fontSize: '13px',
+    cursor: 'pointer',
+  },
 };
-
