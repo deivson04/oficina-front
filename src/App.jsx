@@ -2,6 +2,8 @@ import { Component, useState } from 'react';
 import Login from './components/Login';
 import Register from './components/Register';
 import ForgotPassword from './components/ForgotPassword';
+import ResetPassword from './components/ResetPassword';
+import Dashboard from './components/Dashboard';
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -40,6 +42,10 @@ class ErrorBoundary extends Component {
 export default function App() {
   const [screen, setScreen] = useState('login');
   const [authData, setAuthData] = useState(null);
+  const [resetData, setResetData] = useState({
+    email: '',
+    infoMessage: '',
+  });
 
   const handleLogout = () => {
     sessionStorage.removeItem('gestor_token');
@@ -50,17 +56,8 @@ export default function App() {
   return (
     <ErrorBoundary>
       <main style={styles.wrapper}>
-        {authData ? (
-          <div style={styles.sessionCard}>
-            <h1 style={styles.sessionTitle}>Gestor</h1>
-            <p style={styles.sessionText}>
-              Sessão iniciada com sucesso
-              {authData?.user?.name ? `, ${authData.user.name}` : ''}.
-            </p>
-            <button type="button" onClick={handleLogout} style={styles.logoutButton}>
-              Sair
-            </button>
-          </div>
+       {authData ? (
+        <Dashboard user={authData?.user} onLogout={handleLogout} /> 
         ) : (
           <>
             {screen === 'login' && (
@@ -76,7 +73,25 @@ export default function App() {
             )}
 
             {screen === 'forgot-password' && (
-              <ForgotPassword onBackToLogin={() => setScreen('login')} />
+              <ForgotPassword
+                onBackToLogin={() => setScreen('login')}
+                onTokenStep={(payload) => {
+                  setResetData({
+                    email: payload?.email || '',
+                    infoMessage: payload?.infoMessage || '',
+                  });
+                  setScreen('reset-password');
+                }}
+              />
+            )}
+
+            {screen === 'reset-password' && (
+              <ResetPassword
+                initialEmail={resetData.email}
+                infoMessage={resetData.infoMessage}
+                onBackToForgot={() => setScreen('forgot-password')}
+                onBackToLogin={() => setScreen('login')}
+              />
             )}
           </>
         )}
@@ -126,4 +141,4 @@ const styles = {
     fontWeight: '600',
     cursor: 'pointer',
   },
-};  
+};
