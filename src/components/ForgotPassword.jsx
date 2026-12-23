@@ -1,8 +1,7 @@
 import { useState } from 'react';
+import { forgotPassword } from '../services/AuthService';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
-
-export default function ForgotPassword({ onBackToLogin }) {
+export default function ForgotPassword({ onBackToLogin, onTokenStep }) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [apiError, setApiError] = useState('');
@@ -33,33 +32,30 @@ export default function ForgotPassword({ onBackToLogin }) {
 
     if (!validate()) return;
 
+    const submittedEmail = email.trim();
     setLoading(true);
+
     try {
-      const response = await fetch(`${API_URL}/forgot-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({ email: email.trim() }),
-      });
+      const data = await forgotPassword({ email: submittedEmail });
 
-      const data = await response.json();
+const message =
+  data?.message ||
+  'Se este e-mail estiver cadastrado, você receberá as instruções para redefinir sua senha.';
 
-      if (!response.ok) {
-        setApiError(
-          data.message || 'Não foi possível enviar as instruções de recuperação.'
-        );
-        return;
-      }
-
-      setSuccessMsg(
-        data.message ||
-          'Se o e-mail estiver cadastrado, você receberá as instruções para redefinir sua senha.'
+if (onTokenStep) {
+  onTokenStep({
+    email: submittedEmail,
+    infoMessage: message,
+  });
+} else {
+  setSuccessMsg(message);
+  setEmail('');
+}
+    } catch (err) {
+      setApiError(
+        err?.message ||
+          'Não foi possível enviar as instruções de recuperação.'
       );
-      setEmail('');
-    } catch {
-      setApiError('Erro de conexão com o servidor. Verifique se o back-end está ativo.');
     } finally {
       setLoading(false);
     }

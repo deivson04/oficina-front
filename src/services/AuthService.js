@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 const API_BASE_URL =
   import.meta.env.VITE_API_URL ??
-  (import.meta.env.DEV ? 'http://127.0.0.1:8000/api' : undefined);
+  (import.meta.env.DEV ? 'http://127.0.0.1:8080/api' : undefined);
 
 if (!API_BASE_URL) {
   throw new Error('VITE_API_URL não configurada.');
@@ -208,3 +208,4 @@ export function resetPassword(payload) {
     password_confirmation: payload?.passwordConfirmation ?? '',
   });
 }
+
